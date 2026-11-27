@@ -27,10 +27,13 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "test:ci": "CI=true react-scripts test --watchAll=false",
     "eject": "react-scripts eject",
-    "lint": "eslint src/**/*.tsx",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "precommit": "npm run lint && npm run test:ci",
     "dev": "concurrently \"npm run start\" \"npm run server\"",
-    "server": "json-server --watch src/data/db.json --port 4001"
+    "server": "json-server --watch src/data/db.json --port 4001",
+    "prepare": "husky"
   },
   "eslintConfig": {
     "extends": [
@@ -49,5 +52,8 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
   }
 }

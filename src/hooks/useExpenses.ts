@@ -9,6 +9,7 @@ export function useExpenses(status: StatusFilter = "all", search = "") {
     queryKey: ["expenses", status, search],
     queryFn: () => fetchExpenses(status, search),
     placeholderData: keepPreviousData,
+    throwOnError: true,
   });
 
   const stableDataRef = useRef<Expense[] | undefined>(query.data);

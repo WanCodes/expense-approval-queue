@@ -47,8 +47,12 @@ npm run dev
 |---------|-------------|
 | `npm start` | Start the CRA development server |
 | `npm test` | Run tests |
+| `npm run test:ci` | Run all tests once (CI / pre-commit) |
 | `npm run build` | Production build |
-| `npm run lint` | Lint `src/**/*.tsx` |
+| `npm run lint` | Lint `src/**/*.{ts,tsx}` |
+| `npm run precommit` | Lint + unit tests (used by Husky) |
+
+Husky runs `npm run precommit` on every git commit and blocks the commit if lint or tests fail.
 
 ## API usage
 

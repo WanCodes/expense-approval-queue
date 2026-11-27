@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { ExpenseQueue } from "./components/ExpenseQueue";
 import { mockExpenses } from "./data/mockExpenses";
@@ -8,6 +9,9 @@ function renderApp(initialPath = "/") {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
+        retry: false,
+      },
+      mutations: {
         retry: false,
       },
     },
@@ -31,10 +35,29 @@ function renderApp(initialPath = "/") {
 }
 
 beforeEach(() => {
-  jest.spyOn(global, "fetch").mockResolvedValue({
-    ok: true,
-    json: async () => mockExpenses,
-  } as Response);
+  jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+
+    if (method === "PATCH" && url.includes("/approve")) {
+      return {
+        ok: true,
+        json: async () => ({ ...mockExpenses[0], status: "approved" }),
+      } as Response;
+    }
+
+    if (method === "PATCH" && url.includes("/reject")) {
+      return {
+        ok: true,
+        json: async () => ({ ...mockExpenses[1], status: "rejected" }),
+      } as Response;
+    }
+
+    return {
+      ok: true,
+      json: async () => mockExpenses,
+    } as Response;
+  });
 });
 
 afterEach(() => {
@@ -63,4 +86,37 @@ test("keeps search from query param", async () => {
       "uber"
     );
   });
+});
+
+test("approves a pending expense", async () => {
+  renderApp();
+
+  await waitFor(() => {
+    expect(screen.getAllByLabelText(/approve expense/i).length).toBeGreaterThan(
+      0
+    );
+  });
+
+  await userEvent.click(screen.getAllByLabelText(/approve expense/i)[0]);
+
+  await waitFor(() => {
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/expenses\/\d+\/approve$/),
+      expect.objectContaining({ method: "PATCH" })
+    );
+  });
+});
+
+test("shows error boundary when fetch fails", async () => {
+  jest.spyOn(global, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+
+  renderApp();
+
+  expect(
+    await screen.findByText(/something went wrong/i)
+  ).toBeInTheDocument();
+  expect(screen.getByText(/failed to fetch/i)).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: /try again/i })
+  ).toBeInTheDocument();
 });
