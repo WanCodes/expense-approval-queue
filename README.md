@@ -47,7 +47,7 @@ npm run dev
 |---------|-------------|
 | `npm start` | Start the CRA development server |
 | `npm test` | Run tests |
-| `npm run test:ci` | Run all tests once (CI / pre-commit) |
+| `npm run test:ci` | Run all tests once with coverage (CI / pre-commit; threshold 60%) |
 | `npm run build` | Production build |
 | `npm run lint` | Lint `src/**/*.{ts,tsx}` |
 | `npm run precommit` | Lint + unit tests (used by Husky) |

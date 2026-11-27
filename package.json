@@ -27,13 +27,32 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "test:ci": "CI=true react-scripts test --watchAll=false",
+    "test:ci": "CI=true react-scripts test --watchAll=false --coverage --coverageReporters=text --coverageReporters=text-summary",
     "eject": "react-scripts eject",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "precommit": "npm run lint && npm run test:ci",
     "dev": "concurrently \"npm run start\" \"npm run server\"",
     "server": "json-server --watch src/data/db.json --port 4001",
     "prepare": "husky"
+  },
+  "jest": {
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "!src/index.tsx",
+      "!src/reportWebVitals.ts",
+      "!src/setupTests.ts",
+      "!src/react-app-env.d.ts",
+      "!src/**/*.test.{ts,tsx}",
+      "!src/data/**"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "branches": 60,
+        "functions": 60,
+        "lines": 60,
+        "statements": 60
+      }
+    }
   },
   "eslintConfig": {
     "extends": [

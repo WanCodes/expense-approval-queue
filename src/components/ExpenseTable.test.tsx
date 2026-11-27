@@ -1,0 +1,81 @@
+import { useMediaQuery } from "@mui/material";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { mockExpenses } from "../data/mockExpenses";
+import { ExpenseTable } from "./ExpenseTable";
+
+jest.mock("@mui/material", () => {
+  const actual = jest.requireActual("@mui/material");
+  return {
+    ...actual,
+    useMediaQuery: jest.fn(),
+  };
+});
+
+const mockedUseMediaQuery = useMediaQuery as jest.MockedFunction<
+  typeof useMediaQuery
+>;
+
+function renderTable(expenses = mockExpenses, isMobile = false) {
+  mockedUseMediaQuery.mockReturnValue(isMobile);
+
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ExpenseTable expenses={expenses} />
+    </QueryClientProvider>
+  );
+}
+
+describe("ExpenseTable", () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("shows an empty state when there are no expenses", () => {
+    renderTable([]);
+    expect(
+      screen.getByText(/no expenses match this filter/i)
+    ).toBeInTheDocument();
+  });
+
+  it("renders the desktop table", () => {
+    renderTable(mockExpenses, false);
+    expect(
+      screen.getByRole("columnheader", { name: /employee/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Steve Kam")).toBeInTheDocument();
+  });
+
+  it("renders the mobile list layout", () => {
+    renderTable(mockExpenses, true);
+    expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();
+    expect(screen.getByText("Steve Kam")).toBeInTheDocument();
+    expect(screen.getByText(/starbucks/i)).toBeInTheDocument();
+  });
+
+  it("rejects a pending expense", async () => {
+    const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...mockExpenses[0], status: "rejected" }),
+    } as Response);
+
+    renderTable(mockExpenses, false);
+
+    await userEvent.click(screen.getAllByLabelText(/reject expense/i)[0]);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/expenses\/\d+\/reject$/),
+      expect.objectContaining({ method: "PATCH" })
+    );
+
+    fetchMock.mockRestore();
+  });
+});
