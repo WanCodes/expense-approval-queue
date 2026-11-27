@@ -12,12 +12,14 @@ import { useUpdateExpenseStatus } from "../hooks/useUpdateExpenseStatus";
 
 interface ExpenseActionsProps {
   expenseId: number;
+  employeeName: string;
   visible: boolean;
   onSubmittingChange?: (expenseId: number | null) => void;
 }
 
 export function ExpenseActions({
   expenseId,
+  employeeName,
   visible,
   onSubmittingChange,
 }: ExpenseActionsProps) {
@@ -48,10 +50,14 @@ export function ExpenseActions({
           minWidth: 88,
           justifyContent: "flex-end",
         }}
-        aria-busy="true"
+        role="status"
         aria-live="polite"
+        aria-busy="true"
       >
-        <CircularProgress size={18} />
+        <CircularProgress
+          size={18}
+          aria-label={`Saving decision for ${employeeName}`}
+        />
         <Typography variant="caption" color="text.secondary">
           Saving…
         </Typography>
@@ -64,33 +70,39 @@ export function ExpenseActions({
   }
 
   return (
-    <>
-      <Tooltip title="Approve">
-        <span>
-          <IconButton
-            aria-label="Approve expense"
-            color="success"
-            size="small"
-            disabled={isPending}
-            onClick={() => mutate({ id: expenseId, status: "approved" })}
-          >
-            <CheckIcon fontSize="small" />
-          </IconButton>
-        </span>
+    <Box
+      role="group"
+      aria-label={`Actions for ${employeeName}`}
+      sx={{ display: "inline-flex" }}
+    >
+      <Tooltip
+        title={`Approve expense for ${employeeName}`}
+        describeChild
+      >
+        <IconButton
+          aria-label={`Approve expense for ${employeeName}`}
+          color="success"
+          size="small"
+          disabled={isPending}
+          onClick={() => mutate({ id: expenseId, status: "approved" })}
+        >
+          <CheckIcon fontSize="small" aria-hidden />
+        </IconButton>
       </Tooltip>
-      <Tooltip title="Reject">
-        <span>
-          <IconButton
-            aria-label="Reject expense"
-            color="error"
-            size="small"
-            disabled={isPending}
-            onClick={() => mutate({ id: expenseId, status: "rejected" })}
-          >
-            <CloseIcon fontSize="small" />
-          </IconButton>
-        </span>
+      <Tooltip
+        title={`Reject expense for ${employeeName}`}
+        describeChild
+      >
+        <IconButton
+          aria-label={`Reject expense for ${employeeName}`}
+          color="error"
+          size="small"
+          disabled={isPending}
+          onClick={() => mutate({ id: expenseId, status: "rejected" })}
+        >
+          <CloseIcon fontSize="small" aria-hidden />
+        </IconButton>
       </Tooltip>
-    </>
+    </Box>
   );
 }

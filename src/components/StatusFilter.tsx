@@ -27,10 +27,14 @@ export function StatusFilter({ value, onChange }: StatusFilterProps) {
     >
       <InputLabel id="status-filter-label">Status</InputLabel>
       <Select
+        id="status-filter"
         labelId="status-filter-label"
         label="Status"
         value={value}
         onChange={handleChange}
+        inputProps={{
+          "aria-label": "Filter expenses by status",
+        }}
       >
         <MenuItem value="all">All</MenuItem>
         <MenuItem value="pending">Pending</MenuItem>

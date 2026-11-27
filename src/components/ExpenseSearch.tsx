@@ -10,11 +10,13 @@ interface ExpenseSearchProps {
 export function ExpenseSearch({ value, onChange }: ExpenseSearchProps) {
   return (
     <TextField
+      id="expense-search"
       size="small"
-      label="Search"
+      label="Search expenses"
       placeholder="Employee or merchant"
       value={value}
       onChange={(event) => onChange(event.target.value)}
+      helperText="Search by employee name or merchant"
       sx={{
         minWidth: { xs: "100%", sm: 220 },
         width: { xs: "100%", sm: "auto" },
@@ -24,7 +26,7 @@ export function ExpenseSearch({ value, onChange }: ExpenseSearchProps) {
         input: {
           startAdornment: (
             <InputAdornment position="start">
-              <SearchIcon fontSize="small" color="action" />
+              <SearchIcon fontSize="small" color="action" aria-hidden />
             </InputAdornment>
           ),
           endAdornment: value ? (
@@ -35,7 +37,7 @@ export function ExpenseSearch({ value, onChange }: ExpenseSearchProps) {
                 onClick={() => onChange("")}
                 edge="end"
               >
-                <ClearIcon fontSize="small" />
+                <ClearIcon fontSize="small" aria-hidden />
               </IconButton>
             </InputAdornment>
           ) : undefined,

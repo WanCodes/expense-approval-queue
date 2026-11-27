@@ -1,4 +1,4 @@
-import { Box, Container, Paper, Typography } from "@mui/material";
+import { Box, Container, Link, Paper, Typography } from "@mui/material";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { useExpenseFilter } from "../hooks/useExpenseFilter";
 import { AppErrorBoundary } from "./AppErrorBoundary";
@@ -16,10 +16,44 @@ export function ExpenseQueue() {
   } = useExpenseFilter();
 
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: "grey.100", py: { xs: 2, sm: 4 } }}>
+    <Box
+      component="main"
+      sx={{ minHeight: "100vh", bgcolor: "grey.100", py: { xs: 2, sm: 4 } }}
+    >
+      <Link
+        href="#expense-results"
+        sx={{
+          position: "absolute",
+          left: -9999,
+          top: "auto",
+          width: 1,
+          height: 1,
+          overflow: "hidden",
+          zIndex: 1000,
+          bgcolor: "background.paper",
+          color: "primary.main",
+          px: 2,
+          py: 1,
+          "&:focus": {
+            left: 16,
+            top: 16,
+            width: "auto",
+            height: "auto",
+            overflow: "visible",
+          },
+        }}
+      >
+        Skip to expense results
+      </Link>
+
       <Container maxWidth="md" sx={{ px: { xs: 1.5, sm: 3 } }}>
-        <Paper sx={{ p: { xs: 2, sm: 3 }, position: "relative" }}>
+        <Paper
+          component="section"
+          aria-labelledby="expense-queue-heading"
+          sx={{ p: { xs: 2, sm: 3 }, position: "relative" }}
+        >
           <Typography
+            id="expense-queue-heading"
             variant="h5"
             component="h1"
             sx={{
@@ -32,10 +66,14 @@ export function ExpenseQueue() {
           </Typography>
 
           <Box
+            component="form"
+            role="search"
+            aria-label="Filter expenses"
+            onSubmit={(event) => event.preventDefault()}
             sx={{
               display: "flex",
               flexDirection: { xs: "column", sm: "row" },
-              alignItems: { xs: "stretch", sm: "center" },
+              alignItems: { xs: "stretch", sm: "flex-start" },
               gap: 2,
               mb: 3,
             }}

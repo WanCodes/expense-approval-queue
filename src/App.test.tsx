@@ -66,7 +66,15 @@ afterEach(() => {
 
 test("renders expense approval queue", async () => {
   renderApp();
-  expect(screen.getByText(/expense approval queue/i)).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { level: 1, name: /expense approval queue/i })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("search", { name: /filter expenses/i })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: /skip to expense results/i })
+  ).toBeInTheDocument();
   await waitFor(() => {
     expect(screen.getAllByText("Steve Kam").length).toBeGreaterThan(0);
   });
@@ -92,12 +100,14 @@ test("approves a pending expense", async () => {
   renderApp();
 
   await waitFor(() => {
-    expect(screen.getAllByLabelText(/approve expense/i).length).toBeGreaterThan(
-      0
-    );
+    expect(
+      screen.getAllByRole("button", { name: /approve expense/i }).length
+    ).toBeGreaterThan(0);
   });
 
-  await userEvent.click(screen.getAllByLabelText(/approve expense/i)[0]);
+  await userEvent.click(
+    screen.getAllByRole("button", { name: /approve expense/i })[0]
+  );
 
   await waitFor(() => {
     expect(global.fetch).toHaveBeenCalledWith(

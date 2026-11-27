@@ -12,7 +12,7 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { memo, useCallback, useState } from "react";
+import { Fragment, memo, useCallback, useState } from "react";
 import { Expense } from "../types/expense";
 import { areExpensesEqual } from "../utils/areExpensesEqual";
 import { ExpenseActions } from "./ExpenseActions";
@@ -24,7 +24,13 @@ interface ExpenseTableProps {
 
 function EmptyState() {
   return (
-    <Typography align="center" color="text.secondary" sx={{ py: 4 }}>
+    <Typography
+      component="p"
+      role="status"
+      align="center"
+      color="text.secondary"
+      sx={{ py: 4 }}
+    >
       No expenses match this filter.
     </Typography>
   );
@@ -44,11 +50,14 @@ function ExpenseListItem({
 
   return (
     <Box
+      component="li"
+      aria-label={`${employee_name}, ${merchant}, ${category}, $${amount.toFixed(2)}, ${status}, ${date}`}
+      aria-busy={isSubmitting}
       sx={{
         py: 2,
         opacity: isSubmitting ? 0.65 : 1,
-        pointerEvents: isSubmitting ? "none" : "auto",
         transition: "opacity 0.15s ease",
+        listStyle: "none",
       }}
     >
       <Stack
@@ -61,14 +70,23 @@ function ExpenseListItem({
         }}
       >
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap>
+          <Typography
+            component="h2"
+            variant="subtitle1"
+            sx={{ fontWeight: 600 }}
+            noWrap
+          >
             {employee_name}
           </Typography>
           <Typography variant="body2" color="text.secondary" noWrap>
             {merchant} · {category}
           </Typography>
         </Box>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, flexShrink: 0 }}>
+        <Typography
+          variant="subtitle1"
+          sx={{ fontWeight: 600, flexShrink: 0 }}
+          aria-label={`Amount ${amount.toFixed(2)} dollars`}
+        >
           ${amount.toFixed(2)}
         </Typography>
       </Stack>
@@ -87,12 +105,13 @@ function ExpenseListItem({
         >
           <StatusChip status={status} />
           <Typography variant="body2" color="text.secondary">
-            {date}
+            <time dateTime={toIsoDate(date)}>{date}</time>
           </Typography>
         </Stack>
-        <Box sx={{ flexShrink: 0, pointerEvents: "auto" }}>
+        <Box sx={{ flexShrink: 0 }}>
           <ExpenseActions
             expenseId={id}
+            employeeName={employee_name}
             visible={status === "pending"}
             onSubmittingChange={onSubmittingChange}
           />
@@ -100,6 +119,15 @@ function ExpenseListItem({
       </Stack>
     </Box>
   );
+}
+
+function toIsoDate(displayDate: string): string {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(displayDate);
+  if (!match) {
+    return displayDate;
+  }
+  const [, day, month, year] = match;
+  return `${year}-${month}-${day}`;
 }
 
 export const ExpenseTable = memo(
@@ -118,31 +146,41 @@ export const ExpenseTable = memo(
 
     if (isMobile) {
       return (
-        <Stack divider={<Divider flexItem />}>
-          {expenses.map((expense) => (
-            <ExpenseListItem
-              key={expense.id}
-              expense={expense}
-              isSubmitting={submittingId === expense.id}
-              onSubmittingChange={handleSubmittingChange}
-            />
+        <Box
+          component="ul"
+          aria-label="Expense list"
+          sx={{ m: 0, p: 0, listStyle: "none" }}
+        >
+          {expenses.map((expense, index) => (
+            <Fragment key={expense.id}>
+              {index > 0 && <Divider component="li" aria-hidden />}
+              <ExpenseListItem
+                expense={expense}
+                isSubmitting={submittingId === expense.id}
+                onSubmittingChange={handleSubmittingChange}
+              />
+            </Fragment>
           ))}
-        </Stack>
+        </Box>
       );
     }
 
     return (
       <TableContainer>
-        <Table>
+        <Table aria-label="Expense approval table">
           <TableHead>
             <TableRow>
-              <TableCell>Employee</TableCell>
-              <TableCell align="right">Amount</TableCell>
-              <TableCell>Merchant</TableCell>
-              <TableCell>Category</TableCell>
-              <TableCell>Date</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell align="right">Actions</TableCell>
+              <TableCell scope="col">Employee</TableCell>
+              <TableCell scope="col" align="right">
+                Amount
+              </TableCell>
+              <TableCell scope="col">Merchant</TableCell>
+              <TableCell scope="col">Category</TableCell>
+              <TableCell scope="col">Date</TableCell>
+              <TableCell scope="col">Status</TableCell>
+              <TableCell scope="col" align="right">
+                Actions
+              </TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -153,24 +191,30 @@ export const ExpenseTable = memo(
                 <TableRow
                   key={expense.id}
                   hover={!isSubmitting}
+                  aria-busy={isSubmitting}
                   sx={{
                     opacity: isSubmitting ? 0.65 : 1,
                     transition: "opacity 0.15s ease",
                   }}
                 >
-                  <TableCell>{expense.employee_name}</TableCell>
+                  <TableCell scope="row">{expense.employee_name}</TableCell>
                   <TableCell align="right">
                     ${expense.amount.toFixed(2)}
                   </TableCell>
                   <TableCell>{expense.merchant}</TableCell>
                   <TableCell>{expense.category}</TableCell>
-                  <TableCell>{expense.date}</TableCell>
+                  <TableCell>
+                    <time dateTime={toIsoDate(expense.date)}>
+                      {expense.date}
+                    </time>
+                  </TableCell>
                   <TableCell>
                     <StatusChip status={expense.status} />
                   </TableCell>
                   <TableCell align="right">
                     <ExpenseActions
                       expenseId={expense.id}
+                      employeeName={expense.employee_name}
                       visible={expense.status === "pending"}
                       onSubmittingChange={handleSubmittingChange}
                     />

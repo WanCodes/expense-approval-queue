@@ -49,14 +49,23 @@ describe("ExpenseTable", () => {
   it("renders the desktop table", () => {
     renderTable(mockExpenses, false);
     expect(
+      screen.getByRole("table", { name: /expense approval table/i })
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole("columnheader", { name: /employee/i })
     ).toBeInTheDocument();
     expect(screen.getByText("Steve Kam")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /approve expense for steve kam/i })
+    ).toBeInTheDocument();
   });
 
   it("renders the mobile list layout", () => {
     renderTable(mockExpenses, true);
     expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("list", { name: /expense list/i })
+    ).toBeInTheDocument();
     expect(screen.getByText("Steve Kam")).toBeInTheDocument();
     expect(screen.getByText(/starbucks/i)).toBeInTheDocument();
   });
@@ -69,7 +78,9 @@ describe("ExpenseTable", () => {
 
     renderTable(mockExpenses, false);
 
-    await userEvent.click(screen.getAllByLabelText(/reject expense/i)[0]);
+    await userEvent.click(
+      screen.getByRole("button", { name: /reject expense for steve kam/i })
+    );
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/expenses\/\d+\/reject$/),

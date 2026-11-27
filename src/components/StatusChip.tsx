@@ -7,12 +7,14 @@ interface StatusChipProps {
 }
 
 export function StatusChip({ status }: StatusChipProps) {
+  const label = status.charAt(0).toUpperCase() + status.slice(1);
+
   return (
     <Chip
-      label={status}
+      label={label}
       color={getStatusColor(status)}
       size="small"
-      sx={{ textTransform: "capitalize" }}
+      aria-label={`Status: ${label}`}
     />
   );
 }
