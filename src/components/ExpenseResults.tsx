@@ -6,11 +6,11 @@ import {
 } from "@mui/material";
 import { visuallyHidden } from "@mui/utils";
 import { useExpenses } from "../hooks/useExpenses";
-import { StatusFilter } from "../types/expense";
+import { ExpenseStatusFilter } from "../types/expense";
 import { ExpenseTable } from "./ExpenseTable";
 
 interface ExpenseResultsProps {
-  status: StatusFilter;
+  status: ExpenseStatusFilter;
   search: string;
 }
 

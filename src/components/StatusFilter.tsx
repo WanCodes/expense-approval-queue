@@ -5,16 +5,20 @@ import {
   Select,
   SelectChangeEvent,
 } from "@mui/material";
-import { StatusFilter as StatusFilterValue } from "../types/expense";
+import {
+  ExpenseStatusFilter,
+  STATUS_FILTERS,
+  getStatusFilterLabel,
+} from "../types/expense";
 
 interface StatusFilterProps {
-  value: StatusFilterValue;
-  onChange: (value: StatusFilterValue) => void;
+  value: ExpenseStatusFilter;
+  onChange: (value: ExpenseStatusFilter) => void;
 }
 
 export function StatusFilter({ value, onChange }: StatusFilterProps) {
   const handleChange = (event: SelectChangeEvent) => {
-    onChange(event.target.value as StatusFilterValue);
+    onChange(event.target.value as ExpenseStatusFilter);
   };
 
   return (
@@ -36,10 +40,11 @@ export function StatusFilter({ value, onChange }: StatusFilterProps) {
           "aria-label": "Filter expenses by status",
         }}
       >
-        <MenuItem value="all">All</MenuItem>
-        <MenuItem value="pending">Pending</MenuItem>
-        <MenuItem value="approved">Approved</MenuItem>
-        <MenuItem value="rejected">Rejected</MenuItem>
+        {STATUS_FILTERS.map((filter) => (
+          <MenuItem key={filter} value={filter}>
+            {getStatusFilterLabel(filter)}
+          </MenuItem>
+        ))}
       </Select>
     </FormControl>
   );

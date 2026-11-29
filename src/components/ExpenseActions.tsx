@@ -7,40 +7,36 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useEffect } from "react";
-import { useUpdateExpenseStatus } from "../hooks/useUpdateExpenseStatus";
+import { ExpenseStatus } from "../types/expense";
 
 interface ExpenseActionsProps {
   expenseId: number;
   employeeName: string;
-  visible: boolean;
-  onSubmittingChange?: (expenseId: number | null) => void;
+  status: ExpenseStatus;
+  isSubmitting: boolean;
+  hasFailed: boolean;
+  disabled?: boolean;
+  onApprove: () => void;
+  onReject: () => void;
 }
 
 export function ExpenseActions({
   expenseId,
   employeeName,
-  visible,
-  onSubmittingChange,
+  status,
+  isSubmitting,
+  hasFailed,
+  disabled = false,
+  onApprove,
+  onReject,
 }: ExpenseActionsProps) {
-  const { mutate, isPending, variables } = useUpdateExpenseStatus();
-  const isUpdating = isPending && variables?.id === expenseId;
+  const isPending = status === "pending";
 
-  useEffect(() => {
-    onSubmittingChange?.(isUpdating ? expenseId : null);
-
-    return () => {
-      if (isUpdating) {
-        onSubmittingChange?.(null);
-      }
-    };
-  }, [expenseId, isUpdating, onSubmittingChange]);
-
-  if (!visible && !isUpdating) {
+  if (!isPending && !isSubmitting && !hasFailed) {
     return null;
   }
 
-  if (isUpdating) {
+  if (isSubmitting) {
     return (
       <Box
         sx={{
@@ -65,44 +61,60 @@ export function ExpenseActions({
     );
   }
 
-  if (!visible) {
+  if (!isPending) {
     return null;
   }
 
   return (
     <Box
-      role="group"
-      aria-label={`Actions for ${employeeName}`}
-      sx={{ display: "inline-flex" }}
+      sx={{
+        display: "inline-flex",
+        flexDirection: "column",
+        alignItems: "flex-end",
+        gap: 0.5,
+      }}
     >
-      <Tooltip
-        title={`Approve expense for ${employeeName}`}
-        describeChild
-      >
-        <IconButton
-          aria-label={`Approve expense for ${employeeName}`}
-          color="success"
-          size="small"
-          disabled={isPending}
-          onClick={() => mutate({ id: expenseId, status: "approved" })}
-        >
-          <CheckIcon fontSize="small" aria-hidden />
-        </IconButton>
-      </Tooltip>
-      <Tooltip
-        title={`Reject expense for ${employeeName}`}
-        describeChild
-      >
-        <IconButton
-          aria-label={`Reject expense for ${employeeName}`}
+      {hasFailed && (
+        <Typography
+          role="alert"
+          variant="caption"
           color="error"
-          size="small"
-          disabled={isPending}
-          onClick={() => mutate({ id: expenseId, status: "rejected" })}
+          id={`expense-action-error-${expenseId}`}
         >
-          <CloseIcon fontSize="small" aria-hidden />
-        </IconButton>
-      </Tooltip>
+          Something went wrong
+        </Typography>
+      )}
+      <Box
+        role="group"
+        aria-label={`Actions for ${employeeName}`}
+        aria-describedby={
+          hasFailed ? `expense-action-error-${expenseId}` : undefined
+        }
+        sx={{ display: "inline-flex" }}
+      >
+        <Tooltip title={`Approve expense for ${employeeName}`} describeChild>
+          <IconButton
+            aria-label={`Approve expense for ${employeeName}`}
+            color="success"
+            size="small"
+            disabled={disabled}
+            onClick={onApprove}
+          >
+            <CheckIcon fontSize="small" aria-hidden />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title={`Reject expense for ${employeeName}`} describeChild>
+          <IconButton
+            aria-label={`Reject expense for ${employeeName}`}
+            color="error"
+            size="small"
+            disabled={disabled}
+            onClick={onReject}
+          >
+            <CloseIcon fontSize="small" aria-hidden />
+          </IconButton>
+        </Tooltip>
+      </Box>
     </Box>
   );
 }

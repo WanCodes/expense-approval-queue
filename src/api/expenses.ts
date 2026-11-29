@@ -1,9 +1,14 @@
-import { Expense, ExpenseStatus, StatusFilter } from "../types/expense";
+import {
+  Expense,
+  ExpenseDecision,
+  ExpenseStatusFilter,
+} from "../types/expense";
 
-const API_BASE_URL = "http://localhost:4001";
+const API_BASE_URL =
+  process.env.REACT_APP_API_BASE_URL ?? "http://localhost:4001";
 
 export async function fetchExpenses(
-  status: StatusFilter = "all",
+  status: ExpenseStatusFilter = "all",
   search = ""
 ): Promise<Expense[]> {
   const params = new URLSearchParams();
@@ -30,15 +35,15 @@ export async function fetchExpenses(
 
 async function updateExpenseStatus(
   id: number,
-  status: Extract<ExpenseStatus, "approved" | "rejected">
+  status: ExpenseDecision
 ): Promise<Expense> {
-  const response = await fetch(
-    `${API_BASE_URL}/api/expenses/${id}/${status === "approved" ? "approve" : "reject"}`,
-    { method: "PATCH" }
-  );
+  const action = status === "approved" ? "approve" : "reject";
+  const response = await fetch(`${API_BASE_URL}/api/expenses/${id}/${action}`, {
+    method: "PATCH",
+  });
 
   if (!response.ok) {
-    throw new Error(`Failed to ${status === "approved" ? "approve" : "reject"} expense (${response.status})`);
+    throw new Error(`Failed to ${action} expense (${response.status})`);
   }
 
   return response.json();

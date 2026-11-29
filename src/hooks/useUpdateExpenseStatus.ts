@@ -1,12 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { approveExpense, rejectExpense } from "../api/expenses";
-import { ExpenseStatus } from "../types/expense";
+import { ExpenseDecision } from "../types/expense";
 
-type DecisionStatus = Extract<ExpenseStatus, "approved" | "rejected">;
-
-interface UpdateExpenseStatusVars {
+export interface UpdateExpenseStatusVars {
   id: number;
-  status: DecisionStatus;
+  status: ExpenseDecision;
 }
 
 export function useUpdateExpenseStatus() {
@@ -15,7 +13,6 @@ export function useUpdateExpenseStatus() {
   return useMutation({
     mutationFn: ({ id, status }: UpdateExpenseStatusVars) =>
       status === "approved" ? approveExpense(id) : rejectExpense(id),
-    throwOnError: true,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
     },

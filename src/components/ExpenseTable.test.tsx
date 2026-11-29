@@ -89,4 +89,31 @@ describe("ExpenseTable", () => {
 
     fetchMock.mockRestore();
   });
+
+  it("shows an inline error and keeps approve/reject when reject fails", async () => {
+    const fetchMock = jest
+      .spyOn(global, "fetch")
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+
+    renderTable(mockExpenses, false);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /reject expense for steve kam/i })
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /something went wrong/i
+    );
+    expect(
+      screen.getByRole("button", { name: /approve expense for steve kam/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /reject expense for steve kam/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: /expense approval table/i })
+    ).toBeInTheDocument();
+
+    fetchMock.mockRestore();
+  });
 });

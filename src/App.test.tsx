@@ -130,3 +130,43 @@ test("shows error boundary when fetch fails", async () => {
     screen.getByRole("button", { name: /try again/i })
   ).toBeInTheDocument();
 });
+
+test("keeps approve actions and shows an error when approve fails", async () => {
+  jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+
+    if (method === "PATCH" && url.includes("/approve")) {
+      throw new TypeError("Failed to fetch");
+    }
+
+    return {
+      ok: true,
+      json: async () => mockExpenses,
+    } as Response;
+  });
+
+  renderApp();
+
+  await waitFor(() => {
+    expect(
+      screen.getAllByRole("button", { name: /approve expense/i }).length
+    ).toBeGreaterThan(0);
+  });
+
+  await userEvent.click(
+    screen.getAllByRole("button", { name: /approve expense/i })[0]
+  );
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /something went wrong/i
+  );
+  expect(
+    screen.getByRole("button", { name: /approve expense for steve kam/i })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: /reject expense for steve kam/i })
+  ).toBeInTheDocument();
+  expect(screen.getByText("Steve Kam")).toBeInTheDocument();
+  expect(screen.queryByText(/failed to fetch/i)).not.toBeInTheDocument();
+});
