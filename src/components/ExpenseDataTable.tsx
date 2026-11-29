@@ -7,20 +7,17 @@ import {
   TableRow,
   TableSortLabel,
 } from "@mui/material";
-import { useMemo, useState } from "react";
-import { Expense } from "../types/expense";
+import { Expense, ExpenseSortField, SortDirection } from "../types/expense";
 import { formatCurrency } from "../utils/formatCurrency";
 import { formatExpenseDateTime } from "../utils/formatExpenseDate";
-import {
-  ExpenseSortField,
-  SortDirection,
-  sortExpenses,
-} from "../utils/sortExpenses";
 import { ExpenseActions } from "./ExpenseActions";
 import { StatusChip } from "./StatusChip";
 
 interface ExpenseDataTableProps {
   expenses: Expense[];
+  sortBy: ExpenseSortField;
+  sortDir: SortDirection;
+  onSortChange: (field: ExpenseSortField, direction: SortDirection) => void;
   activeExpenseId: number | null;
   failedExpenseId: number | null;
   isDecisionPending: boolean;
@@ -45,28 +42,25 @@ const SORTABLE_COLUMNS: SortableColumn[] = [
 
 export function ExpenseDataTable({
   expenses,
+  sortBy,
+  sortDir,
+  onSortChange,
   activeExpenseId,
   failedExpenseId,
   isDecisionPending,
   onApprove,
   onReject,
 }: ExpenseDataTableProps) {
-  const [orderBy, setOrderBy] = useState<ExpenseSortField>("date");
-  const [order, setOrder] = useState<SortDirection>("desc");
-
-  const sortedExpenses = useMemo(
-    () => sortExpenses(expenses, orderBy, order),
-    [expenses, orderBy, order]
-  );
-
   const handleSort = (field: ExpenseSortField) => {
-    if (orderBy === field) {
-      setOrder((current) => (current === "asc" ? "desc" : "asc"));
+    if (sortBy === field) {
+      onSortChange(field, sortDir === "asc" ? "desc" : "asc");
       return;
     }
 
-    setOrderBy(field);
-    setOrder(field === "date" || field === "amount" ? "desc" : "asc");
+    onSortChange(
+      field,
+      field === "date" || field === "amount" ? "desc" : "asc"
+    );
   };
 
   return (
@@ -79,11 +73,11 @@ export function ExpenseDataTable({
                 key={field}
                 scope="col"
                 align={align}
-                sortDirection={orderBy === field ? order : false}
+                sortDirection={sortBy === field ? sortDir : false}
               >
                 <TableSortLabel
-                  active={orderBy === field}
-                  direction={orderBy === field ? order : "asc"}
+                  active={sortBy === field}
+                  direction={sortBy === field ? sortDir : "asc"}
                   onClick={() => handleSort(field)}
                 >
                   {label}
@@ -96,7 +90,7 @@ export function ExpenseDataTable({
           </TableRow>
         </TableHead>
         <TableBody>
-          {sortedExpenses.map((expense) => {
+          {expenses.map((expense) => {
             const isSubmitting = activeExpenseId === expense.id;
             const displayDateTime = formatExpenseDateTime(expense.date);
 

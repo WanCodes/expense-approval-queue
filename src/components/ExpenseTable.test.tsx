@@ -1,8 +1,10 @@
 import { useMediaQuery } from "@mui/material";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockExpenses } from "../data/mockExpenses";
+import { formatCurrency } from "../utils/formatCurrency";
+import { formatExpenseDateTime } from "../utils/formatExpenseDate";
 import { ExpenseTable } from "./ExpenseTable";
 
 jest.mock("@mui/material", () => {
@@ -17,7 +19,11 @@ const mockedUseMediaQuery = useMediaQuery as jest.MockedFunction<
   typeof useMediaQuery
 >;
 
-function renderTable(expenses = mockExpenses, isMobile = false) {
+function renderTable(
+  expenses = mockExpenses,
+  isMobile = false,
+  onSortChange = jest.fn()
+) {
   mockedUseMediaQuery.mockReturnValue(isMobile);
 
   const queryClient = new QueryClient({
@@ -27,11 +33,32 @@ function renderTable(expenses = mockExpenses, isMobile = false) {
     },
   });
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <ExpenseTable expenses={expenses} />
-    </QueryClientProvider>
-  );
+  return {
+    onSortChange,
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <ExpenseTable
+          expenses={expenses}
+          sortBy="date"
+          sortDir="desc"
+          onSortChange={onSortChange}
+        />
+      </QueryClientProvider>
+    ),
+  };
+}
+
+function getExpenseRow(employeeName: string) {
+  const table = screen.getByRole("table", { name: /expense approval table/i });
+  const row = within(table)
+    .getAllByRole("row")
+    .find((candidate) => within(candidate).queryByText(employeeName));
+
+  if (!row) {
+    throw new Error(`Could not find row for ${employeeName}`);
+  }
+
+  return row;
 }
 
 describe("ExpenseTable", () => {
@@ -46,58 +73,72 @@ describe("ExpenseTable", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the desktop table", () => {
+  it("renders expense fields in the desktop table", () => {
     renderTable(mockExpenses, false);
+
+    const steveRow = getExpenseRow("Steve Kam");
+    expect(within(steveRow).getByText(formatCurrency(12.99))).toBeInTheDocument();
+    expect(within(steveRow).getByText("Starbucks")).toBeInTheDocument();
+    expect(within(steveRow).getByText("Meals")).toBeInTheDocument();
     expect(
-      screen.getByRole("table", { name: /expense approval table/i })
+      within(steveRow).getByLabelText("Status: Pending")
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("columnheader", { name: /employee/i })
+      within(steveRow).getByText(formatExpenseDateTime(mockExpenses[0].date))
     ).toBeInTheDocument();
-    expect(screen.getByText("Steve Kam")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /approve expense for steve kam/i })
+      within(steveRow).getByRole("button", {
+        name: /approve expense for steve kam/i,
+      })
     ).toBeInTheDocument();
+    expect(
+      within(getExpenseRow("Jane Doe")).queryByRole("button", {
+        name: /approve expense/i,
+      })
+    ).toBeNull();
   });
 
-  it("sorts by employee name when the header is clicked", async () => {
-    renderTable(mockExpenses, false);
+  it("shows a sort control for data columns but not actions", async () => {
+    const { onSortChange } = renderTable(mockExpenses, false);
 
-    await userEvent.click(screen.getByRole("button", { name: /employee/i }));
-
-    const rows = screen.getAllByRole("row").slice(1);
-    expect(rows[0]).toHaveTextContent("Jane Doe");
-    expect(rows[1]).toHaveTextContent("Jim Beam");
-    expect(rows[2]).toHaveTextContent("John Smith");
-    expect(rows[3]).toHaveTextContent("Steve Kam");
-  });
-
-  it("does not make the actions header sortable", () => {
-    renderTable(mockExpenses, false);
-
-    expect(
-      screen.queryByRole("button", { name: /^actions$/i })
-    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("columnheader", { name: /actions/i })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^actions$/i })
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /employee/i }));
+    expect(onSortChange).toHaveBeenCalledWith("employee_name", "asc");
   });
 
-  it("renders the mobile list layout", () => {
+  it("renders expense details in the mobile list layout", () => {
     renderTable(mockExpenses, true);
+
     expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();
     expect(
       screen.getByRole("list", { name: /expense list/i })
     ).toBeInTheDocument();
-    expect(screen.getByText("Steve Kam")).toBeInTheDocument();
-    expect(screen.getByText(/starbucks/i)).toBeInTheDocument();
+
+    const steveItem = screen.getByRole("listitem", { name: /steve kam/i });
+    expect(within(steveItem).getByText("Steve Kam")).toBeInTheDocument();
+    expect(within(steveItem).getByText(/starbucks/i)).toBeInTheDocument();
+    expect(
+      within(steveItem).getByText(formatCurrency(12.99))
+    ).toBeInTheDocument();
+    expect(
+      within(steveItem).getByLabelText("Status: Pending")
+    ).toBeInTheDocument();
   });
 
-  it("rejects a pending expense", async () => {
-    const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({ ...mockExpenses[0], status: "rejected" }),
-    } as Response);
+  it("shows a saving state while reject is in progress", async () => {
+    let resolveReject!: (value: Response) => void;
+    jest.spyOn(global, "fetch").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveReject = resolve;
+        })
+    );
 
     renderTable(mockExpenses, false);
 
@@ -105,16 +146,26 @@ describe("ExpenseTable", () => {
       screen.getByRole("button", { name: /reject expense for steve kam/i })
     );
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringMatching(/\/api\/expenses\/\d+\/reject$/),
-      expect.objectContaining({ method: "PATCH" })
-    );
+    expect(
+      await screen.findByLabelText(/saving decision for steve kam/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/saving…/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /reject expense for steve kam/i })
+    ).not.toBeInTheDocument();
 
-    fetchMock.mockRestore();
+    resolveReject({
+      ok: true,
+      json: async () => ({ ...mockExpenses[0], status: "rejected" }),
+    } as Response);
+
+    await waitFor(() => {
+      expect(screen.queryByText(/saving…/i)).not.toBeInTheDocument();
+    });
   });
 
   it("shows an inline error and keeps approve/reject when reject fails", async () => {
-    const fetchMock = jest
+    jest
       .spyOn(global, "fetch")
       .mockRejectedValue(new TypeError("Failed to fetch"));
 
@@ -133,10 +184,9 @@ describe("ExpenseTable", () => {
     expect(
       screen.getByRole("button", { name: /reject expense for steve kam/i })
     ).toBeInTheDocument();
+    expect(getExpenseRow("Steve Kam")).toBeInTheDocument();
     expect(
-      screen.getByRole("table", { name: /expense approval table/i })
+      within(getExpenseRow("Steve Kam")).getByLabelText("Status: Pending")
     ).toBeInTheDocument();
-
-    fetchMock.mockRestore();
   });
 });

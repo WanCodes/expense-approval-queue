@@ -98,4 +98,28 @@ describe("useExpenseFilter", () => {
       expect(result.current.search).toBe("");
     });
   });
+
+  it("reads pagination and sort from the URL", () => {
+    const { result } = renderHook(() => useExpenseFilter(), {
+      wrapper: wrapper("/?page=3&pageSize=25&sortBy=amount&sortDir=asc"),
+    });
+
+    expect(result.current.page).toBe(3);
+    expect(result.current.pageSize).toBe(25);
+    expect(result.current.sortBy).toBe("amount");
+    expect(result.current.sortDir).toBe("asc");
+  });
+
+  it("resets page when status changes", () => {
+    const { result } = renderHook(() => useExpenseFilter(), {
+      wrapper: wrapper("/?page=4&status=pending"),
+    });
+
+    act(() => {
+      result.current.setStatusFilter("approved");
+    });
+
+    expect(result.current.page).toBe(1);
+    expect(result.current.statusFilter).toBe("approved");
+  });
 });

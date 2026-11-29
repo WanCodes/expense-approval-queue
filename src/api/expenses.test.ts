@@ -1,3 +1,4 @@
+import { createPaginatedExpenses } from "../data/mockPaginatedExpenses";
 import { mockExpenses } from "../data/mockExpenses";
 import { approveExpense, fetchExpenses, rejectExpense } from "./expenses";
 
@@ -6,26 +7,37 @@ describe("expenses api", () => {
     jest.restoreAllMocks();
   });
 
-  it("fetches all expenses without query params", async () => {
+  it("fetches expenses with default pagination and sort params", async () => {
+    const payload = createPaginatedExpenses();
     const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue({
       ok: true,
-      json: async () => mockExpenses,
+      json: async () => payload,
     } as Response);
 
-    await expect(fetchExpenses()).resolves.toEqual(mockExpenses);
-    expect(fetchMock).toHaveBeenCalledWith("http://localhost:4001/api/expenses");
+    await expect(fetchExpenses()).resolves.toEqual(payload);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:4001/api/expenses?page=1&pageSize=10&sortBy=date&sortDir=desc"
+    );
   });
 
-  it("includes status and search query params", async () => {
+  it("includes status, search, pagination, and sort query params", async () => {
+    const payload = createPaginatedExpenses();
     const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue({
       ok: true,
-      json: async () => mockExpenses,
+      json: async () => payload,
     } as Response);
 
-    await fetchExpenses("pending", "uber");
+    await fetchExpenses({
+      status: "pending",
+      search: "uber",
+      page: 2,
+      pageSize: 25,
+      sortBy: "amount",
+      sortDir: "asc",
+    });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:4001/api/expenses?status=pending&search=uber"
+      "http://localhost:4001/api/expenses?status=pending&search=uber&page=2&pageSize=25&sortBy=amount&sortDir=asc"
     );
   });
 

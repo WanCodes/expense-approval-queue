@@ -2,32 +2,70 @@ import {
   Box,
   CircularProgress,
   LinearProgress,
+  TablePagination,
   Typography,
 } from "@mui/material";
 import { visuallyHidden } from "@mui/utils";
+import { useCallback } from "react";
 import { useExpenses } from "../hooks/useExpenses";
-import { ExpenseStatusFilter } from "../types/expense";
+import {
+  ExpenseSortField,
+  ExpenseStatusFilter,
+  PAGE_SIZE_OPTIONS,
+  SortDirection,
+} from "../types/expense";
 import { ExpenseTable } from "./ExpenseTable";
 
 interface ExpenseResultsProps {
   status: ExpenseStatusFilter;
   search: string;
+  page: number;
+  pageSize: number;
+  sortBy: ExpenseSortField;
+  sortDir: SortDirection;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+  onSortChange: (field: ExpenseSortField, direction: SortDirection) => void;
 }
 
-export function ExpenseResults({ status, search }: ExpenseResultsProps) {
+export function ExpenseResults({
+  status,
+  search,
+  page,
+  pageSize,
+  sortBy,
+  sortDir,
+  onPageChange,
+  onPageSizeChange,
+  onSortChange,
+}: ExpenseResultsProps) {
   const {
-    data: expenses = [],
+    data,
     isLoading,
     isFetching,
     isFetched,
-  } = useExpenses(status, search);
+  } = useExpenses({
+    status,
+    search,
+    page,
+    pageSize,
+    sortBy,
+    sortDir,
+  });
 
+  const expenses = data?.data ?? [];
+  const total = data?.total ?? 0;
   const showInitialLoading = isLoading && !isFetched;
   const showBackgroundLoading = isFetching && !showInitialLoading;
   const resultSummary =
-    expenses.length === 1
-      ? "1 expense found"
-      : `${expenses.length} expenses found`;
+    total === 1 ? "1 expense found" : `${total} expenses found`;
+
+  const handleSortChange = useCallback(
+    (field: ExpenseSortField, direction: SortDirection) => {
+      onSortChange(field, direction);
+    },
+    [onSortChange]
+  );
 
   if (showInitialLoading) {
     return (
@@ -73,7 +111,37 @@ export function ExpenseResults({ status, search }: ExpenseResultsProps) {
         {showBackgroundLoading ? "Updating expenses" : resultSummary}
       </Typography>
 
-      <ExpenseTable expenses={expenses} />
+      <ExpenseTable
+        expenses={expenses}
+        sortBy={sortBy}
+        sortDir={sortDir}
+        onSortChange={handleSortChange}
+      />
+
+      {total > 0 && (
+        <TablePagination
+          component="div"
+          count={total}
+          page={Math.max(0, page - 1)}
+          onPageChange={(_event, nextPage) => onPageChange(nextPage + 1)}
+          rowsPerPage={pageSize}
+          onRowsPerPageChange={(event) => {
+            onPageSizeChange(Number(event.target.value));
+          }}
+          rowsPerPageOptions={[...PAGE_SIZE_OPTIONS]}
+          labelRowsPerPage="Rows"
+          sx={{
+            borderTop: 1,
+            borderColor: "divider",
+            mt: 1,
+            ".MuiTablePagination-toolbar": {
+              flexWrap: "wrap",
+              justifyContent: { xs: "center", sm: "flex-end" },
+              px: { xs: 0, sm: 2 },
+            },
+          }}
+        />
+      )}
     </Box>
   );
 }

@@ -13,6 +13,13 @@ export function ExpenseQueue() {
     searchInput,
     setSearchInput,
     search,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    sortBy,
+    sortDir,
+    setSort,
   } = useExpenseFilter();
 
   return (
@@ -88,7 +95,17 @@ export function ExpenseQueue() {
                 key={`${statusFilter}:${search}`}
                 onReset={reset}
               >
-                <ExpenseResults status={statusFilter} search={search} />
+                <ExpenseResults
+                  status={statusFilter}
+                  search={search}
+                  page={page}
+                  pageSize={pageSize}
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onPageChange={setPage}
+                  onPageSizeChange={setPageSize}
+                  onSortChange={setSort}
+                />
               </AppErrorBoundary>
             )}
           </QueryErrorResetBoundary>

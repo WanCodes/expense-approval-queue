@@ -39,7 +39,8 @@
       "!src/setupTests.ts",
       "!src/react-app-env.d.ts",
       "!src/**/*.test.{ts,tsx}",
-      "!src/data/**"
+      "!src/data/**",
+      "!src/test/**"
     ],
     "coverageThreshold": {
       "global": {

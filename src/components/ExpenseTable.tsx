@@ -1,13 +1,16 @@
 import { Typography, useMediaQuery, useTheme } from "@mui/material";
 import { memo, useCallback } from "react";
 import { useUpdateExpenseStatus } from "../hooks/useUpdateExpenseStatus";
-import { Expense } from "../types/expense";
+import { Expense, ExpenseSortField, SortDirection } from "../types/expense";
 import { areExpensesEqual } from "../utils/areExpensesEqual";
 import { ExpenseDataTable } from "./ExpenseDataTable";
 import { ExpenseMobileList } from "./ExpenseMobileList";
 
 interface ExpenseTableProps {
   expenses: Expense[];
+  sortBy: ExpenseSortField;
+  sortDir: SortDirection;
+  onSortChange: (field: ExpenseSortField, direction: SortDirection) => void;
 }
 
 function EmptyState() {
@@ -25,13 +28,17 @@ function EmptyState() {
 }
 
 export const ExpenseTable = memo(
-  function ExpenseTable({ expenses }: ExpenseTableProps) {
+  function ExpenseTable({
+    expenses,
+    sortBy,
+    sortDir,
+    onSortChange,
+  }: ExpenseTableProps) {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down("md"));
     const { mutate, isPending, isError, variables } = useUpdateExpenseStatus();
 
-    const activeExpenseId =
-      isPending && variables ? variables.id : null;
+    const activeExpenseId = isPending && variables ? variables.id : null;
     const failedExpenseId =
       isError && variables && !isPending ? variables.id : null;
 
@@ -53,7 +60,7 @@ export const ExpenseTable = memo(
       return <EmptyState />;
     }
 
-    const sharedProps = {
+    const actionProps = {
       expenses,
       activeExpenseId,
       failedExpenseId,
@@ -63,11 +70,19 @@ export const ExpenseTable = memo(
     };
 
     return isMobile ? (
-      <ExpenseMobileList {...sharedProps} />
+      <ExpenseMobileList {...actionProps} />
     ) : (
-      <ExpenseDataTable {...sharedProps} />
+      <ExpenseDataTable
+        {...actionProps}
+        sortBy={sortBy}
+        sortDir={sortDir}
+        onSortChange={onSortChange}
+      />
     );
   },
   (prevProps, nextProps) =>
-    areExpensesEqual(prevProps.expenses, nextProps.expenses)
+    areExpensesEqual(prevProps.expenses, nextProps.expenses) &&
+    prevProps.sortBy === nextProps.sortBy &&
+    prevProps.sortDir === nextProps.sortDir &&
+    prevProps.onSortChange === nextProps.onSortChange
 );
