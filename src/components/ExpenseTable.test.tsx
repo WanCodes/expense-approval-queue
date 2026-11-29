@@ -60,6 +60,29 @@ describe("ExpenseTable", () => {
     ).toBeInTheDocument();
   });
 
+  it("sorts by employee name when the header is clicked", async () => {
+    renderTable(mockExpenses, false);
+
+    await userEvent.click(screen.getByRole("button", { name: /employee/i }));
+
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent("Jane Doe");
+    expect(rows[1]).toHaveTextContent("Jim Beam");
+    expect(rows[2]).toHaveTextContent("John Smith");
+    expect(rows[3]).toHaveTextContent("Steve Kam");
+  });
+
+  it("does not make the actions header sortable", () => {
+    renderTable(mockExpenses, false);
+
+    expect(
+      screen.queryByRole("button", { name: /^actions$/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: /actions/i })
+    ).toBeInTheDocument();
+  });
+
   it("renders the mobile list layout", () => {
     renderTable(mockExpenses, true);
     expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();

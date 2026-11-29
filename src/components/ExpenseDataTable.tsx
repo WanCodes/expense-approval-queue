@@ -5,10 +5,17 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
 } from "@mui/material";
+import { useMemo, useState } from "react";
 import { Expense } from "../types/expense";
 import { formatCurrency } from "../utils/formatCurrency";
 import { formatExpenseDateTime } from "../utils/formatExpenseDate";
+import {
+  ExpenseSortField,
+  SortDirection,
+  sortExpenses,
+} from "../utils/sortExpenses";
 import { ExpenseActions } from "./ExpenseActions";
 import { StatusChip } from "./StatusChip";
 
@@ -21,6 +28,21 @@ interface ExpenseDataTableProps {
   onReject: (expenseId: number) => void;
 }
 
+interface SortableColumn {
+  field: ExpenseSortField;
+  label: string;
+  align?: "right";
+}
+
+const SORTABLE_COLUMNS: SortableColumn[] = [
+  { field: "employee_name", label: "Employee" },
+  { field: "amount", label: "Amount", align: "right" },
+  { field: "merchant", label: "Merchant" },
+  { field: "category", label: "Category" },
+  { field: "date", label: "Date & time" },
+  { field: "status", label: "Status" },
+];
+
 export function ExpenseDataTable({
   expenses,
   activeExpenseId,
@@ -29,26 +51,52 @@ export function ExpenseDataTable({
   onApprove,
   onReject,
 }: ExpenseDataTableProps) {
+  const [orderBy, setOrderBy] = useState<ExpenseSortField>("date");
+  const [order, setOrder] = useState<SortDirection>("desc");
+
+  const sortedExpenses = useMemo(
+    () => sortExpenses(expenses, orderBy, order),
+    [expenses, orderBy, order]
+  );
+
+  const handleSort = (field: ExpenseSortField) => {
+    if (orderBy === field) {
+      setOrder((current) => (current === "asc" ? "desc" : "asc"));
+      return;
+    }
+
+    setOrderBy(field);
+    setOrder(field === "date" || field === "amount" ? "desc" : "asc");
+  };
+
   return (
     <TableContainer>
       <Table aria-label="Expense approval table">
         <TableHead>
           <TableRow>
-            <TableCell scope="col">Employee</TableCell>
-            <TableCell scope="col" align="right">
-              Amount
-            </TableCell>
-            <TableCell scope="col">Merchant</TableCell>
-            <TableCell scope="col">Category</TableCell>
-            <TableCell scope="col">Date & time</TableCell>
-            <TableCell scope="col">Status</TableCell>
+            {SORTABLE_COLUMNS.map(({ field, label, align }) => (
+              <TableCell
+                key={field}
+                scope="col"
+                align={align}
+                sortDirection={orderBy === field ? order : false}
+              >
+                <TableSortLabel
+                  active={orderBy === field}
+                  direction={orderBy === field ? order : "asc"}
+                  onClick={() => handleSort(field)}
+                >
+                  {label}
+                </TableSortLabel>
+              </TableCell>
+            ))}
             <TableCell scope="col" align="right">
               Actions
             </TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {expenses.map((expense) => {
+          {sortedExpenses.map((expense) => {
             const isSubmitting = activeExpenseId === expense.id;
             const displayDateTime = formatExpenseDateTime(expense.date);
 
