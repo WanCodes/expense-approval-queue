@@ -1,9 +1,10 @@
 import {
   Box,
-  CircularProgress,
   LinearProgress,
   TablePagination,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { visuallyHidden } from "@mui/utils";
 import { useCallback } from "react";
@@ -13,7 +14,13 @@ import {
   ExpenseStatusFilter,
   PAGE_SIZE_OPTIONS,
   SortDirection,
+  showsExpenseActions,
 } from "../types/expense";
+import {
+  PAGINATION_HEIGHT_PX,
+  getResultsHeightPx,
+} from "../utils/layout";
+import { ExpenseResultsSkeleton } from "./ExpenseResultsSkeleton";
 import { ExpenseTable } from "./ExpenseTable";
 
 interface ExpenseResultsProps {
@@ -39,12 +46,9 @@ export function ExpenseResults({
   onPageSizeChange,
   onSortChange,
 }: ExpenseResultsProps) {
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isFetched,
-  } = useExpenses({
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const { data, isLoading, isFetching, isFetched } = useExpenses({
     status,
     search,
     page,
@@ -59,6 +63,8 @@ export function ExpenseResults({
   const showBackgroundLoading = isFetching && !showInitialLoading;
   const resultSummary =
     total === 1 ? "1 expense found" : `${total} expenses found`;
+  const resultsHeight = getResultsHeightPx(pageSize, isMobile);
+  const showActions = showsExpenseActions(status);
 
   const handleSortChange = useCallback(
     (field: ExpenseSortField, direction: SortDirection) => {
@@ -67,32 +73,11 @@ export function ExpenseResults({
     [onSortChange]
   );
 
-  if (showInitialLoading) {
-    return (
-      <Box
-        id="expense-results"
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          gap: 1.5,
-          py: 4,
-          justifyContent: "center",
-        }}
-      >
-        <CircularProgress size={22} aria-label="Loading expenses" />
-        <Typography color="text.secondary">Loading expenses…</Typography>
-      </Box>
-    );
-  }
-
   return (
     <Box
       id="expense-results"
       tabIndex={-1}
-      aria-busy={showBackgroundLoading}
+      aria-busy={showInitialLoading || showBackgroundLoading}
       sx={{ position: "relative", outline: "none" }}
     >
       {showBackgroundLoading && (
@@ -108,40 +93,72 @@ export function ExpenseResults({
       )}
 
       <Typography component="p" sx={visuallyHidden} aria-live="polite">
-        {showBackgroundLoading ? "Updating expenses" : resultSummary}
+        {showInitialLoading
+          ? "Loading expenses"
+          : showBackgroundLoading
+            ? "Updating expenses"
+            : resultSummary}
       </Typography>
 
-      <ExpenseTable
-        expenses={expenses}
-        sortBy={sortBy}
-        sortDir={sortDir}
-        onSortChange={handleSortChange}
-      />
+      <Box
+        sx={{
+          height: resultsHeight,
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }}
+      >
+        {showInitialLoading ? (
+          <Box
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+            sx={{ height: "100%", overflow: "hidden" }}
+          >
+            <Typography sx={visuallyHidden}>Loading expenses…</Typography>
+            <ExpenseResultsSkeleton
+              pageSize={pageSize}
+              showActions={showActions}
+            />
+          </Box>
+        ) : (
+          <Box sx={{ height: "100%", overflow: "hidden" }}>
+            <ExpenseTable
+              expenses={expenses}
+              showActions={showActions}
+              sortBy={sortBy}
+              sortDir={sortDir}
+              onSortChange={handleSortChange}
+            />
+          </Box>
+        )}
+      </Box>
 
-      {total > 0 && (
-        <TablePagination
-          component="div"
-          count={total}
-          page={Math.max(0, page - 1)}
-          onPageChange={(_event, nextPage) => onPageChange(nextPage + 1)}
-          rowsPerPage={pageSize}
-          onRowsPerPageChange={(event) => {
-            onPageSizeChange(Number(event.target.value));
-          }}
-          rowsPerPageOptions={[...PAGE_SIZE_OPTIONS]}
-          labelRowsPerPage="Rows"
-          sx={{
-            borderTop: 1,
-            borderColor: "divider",
-            mt: 1,
-            ".MuiTablePagination-toolbar": {
-              flexWrap: "wrap",
-              justifyContent: { xs: "center", sm: "flex-end" },
-              px: { xs: 0, sm: 2 },
-            },
-          }}
-        />
-      )}
+      <TablePagination
+        component="div"
+        count={total}
+        page={total === 0 ? 0 : Math.max(0, page - 1)}
+        onPageChange={(_event, nextPage) => onPageChange(nextPage + 1)}
+        rowsPerPage={pageSize}
+        onRowsPerPageChange={(event) => {
+          onPageSizeChange(Number(event.target.value));
+        }}
+        rowsPerPageOptions={[...PAGE_SIZE_OPTIONS]}
+        labelRowsPerPage="Rows"
+        disabled={showInitialLoading}
+        sx={{
+          borderTop: 1,
+          borderColor: "divider",
+          mt: 1,
+          minHeight: PAGINATION_HEIGHT_PX,
+          ".MuiTablePagination-toolbar": {
+            flexWrap: "wrap",
+            justifyContent: { xs: "center", sm: "flex-end" },
+            px: { xs: 0, sm: 2 },
+            minHeight: PAGINATION_HEIGHT_PX,
+          },
+        }}
+      />
     </Box>
   );
 }

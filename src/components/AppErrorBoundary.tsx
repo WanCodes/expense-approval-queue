@@ -4,10 +4,25 @@ import { Component, ErrorInfo, ReactNode, createRef } from "react";
 interface AppErrorBoundaryProps {
   children: ReactNode;
   onReset?: () => void;
+  /** When these values change, clear any captured error without remounting children. */
+  resetKeys?: ReadonlyArray<string | number>;
 }
 
 interface AppErrorBoundaryState {
   error: Error | null;
+}
+
+function didResetKeysChange(
+  prevKeys: ReadonlyArray<string | number> | undefined,
+  nextKeys: ReadonlyArray<string | number> | undefined
+): boolean {
+  if (prevKeys === nextKeys) {
+    return false;
+  }
+  if (!prevKeys || !nextKeys || prevKeys.length !== nextKeys.length) {
+    return true;
+  }
+  return prevKeys.some((key, index) => key !== nextKeys[index]);
 }
 
 export class AppErrorBoundary extends Component<
@@ -26,9 +41,18 @@ export class AppErrorBoundary extends Component<
   }
 
   componentDidUpdate(
-    _prevProps: AppErrorBoundaryProps,
+    prevProps: AppErrorBoundaryProps,
     prevState: AppErrorBoundaryState
   ): void {
+    if (
+      this.state.error &&
+      didResetKeysChange(prevProps.resetKeys, this.props.resetKeys)
+    ) {
+      this.props.onReset?.();
+      this.setState({ error: null });
+      return;
+    }
+
     if (!prevState.error && this.state.error) {
       this.alertRef.current?.focus();
     }

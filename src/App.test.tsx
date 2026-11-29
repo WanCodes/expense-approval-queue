@@ -210,7 +210,7 @@ test("shows an error boundary when the list fails to load", async () => {
   ).not.toBeInTheDocument();
 });
 
-test("keeps the table and shows an inline error when approve fails", async () => {
+test("keeps the table and shows a toast when approve fails", async () => {
   jest.spyOn(global, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
     const method = init?.method ?? "GET";

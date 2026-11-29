@@ -55,6 +55,11 @@ export function getStatusFilterLabel(filter: ExpenseStatusFilter): string {
   return filter.charAt(0).toUpperCase() + filter.slice(1);
 }
 
+/** Approve/reject actions only apply when pending expenses can appear. */
+export function showsExpenseActions(filter: ExpenseStatusFilter): boolean {
+  return filter === "all" || filter === "pending";
+}
+
 /** Expense amounts from the API are in British pounds (GBP). */
 export const EXPENSE_CURRENCY = "GBP" as const;
 

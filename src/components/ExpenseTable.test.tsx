@@ -22,7 +22,8 @@ const mockedUseMediaQuery = useMediaQuery as jest.MockedFunction<
 function renderTable(
   expenses = mockExpenses,
   isMobile = false,
-  onSortChange = jest.fn()
+  onSortChange = jest.fn(),
+  showActions = true
 ) {
   mockedUseMediaQuery.mockReturnValue(isMobile);
 
@@ -39,6 +40,7 @@ function renderTable(
       <QueryClientProvider client={queryClient}>
         <ExpenseTable
           expenses={expenses}
+          showActions={showActions}
           sortBy="date"
           sortDir="desc"
           onSortChange={onSortChange}
@@ -112,6 +114,17 @@ describe("ExpenseTable", () => {
     expect(onSortChange).toHaveBeenCalledWith("employee_name", "asc");
   });
 
+  it("hides the actions column when showActions is false", () => {
+    renderTable(mockExpenses, false, jest.fn(), false);
+
+    expect(
+      screen.queryByRole("columnheader", { name: /actions/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /approve expense/i })
+    ).not.toBeInTheDocument();
+  });
+
   it("renders expense details in the mobile list layout", () => {
     renderTable(mockExpenses, true);
 
@@ -164,7 +177,7 @@ describe("ExpenseTable", () => {
     });
   });
 
-  it("shows an inline error and keeps approve/reject when reject fails", async () => {
+  it("shows an error toast and keeps approve/reject when reject fails", async () => {
     jest
       .spyOn(global, "fetch")
       .mockRejectedValue(new TypeError("Failed to fetch"));

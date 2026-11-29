@@ -10,29 +10,25 @@ import {
 import { ExpenseStatus } from "../types/expense";
 
 interface ExpenseActionsProps {
-  expenseId: number;
   employeeName: string;
   status: ExpenseStatus;
   isSubmitting: boolean;
-  hasFailed: boolean;
   disabled?: boolean;
   onApprove: () => void;
   onReject: () => void;
 }
 
 export function ExpenseActions({
-  expenseId,
   employeeName,
   status,
   isSubmitting,
-  hasFailed,
   disabled = false,
   onApprove,
   onReject,
 }: ExpenseActionsProps) {
   const isPending = status === "pending";
 
-  if (!isPending && !isSubmitting && !hasFailed) {
+  if (!isPending && !isSubmitting) {
     return null;
   }
 
@@ -43,7 +39,8 @@ export function ExpenseActions({
           display: "inline-flex",
           alignItems: "center",
           gap: 1,
-          minWidth: 88,
+          minWidth: 72,
+          minHeight: 34,
           justifyContent: "flex-end",
         }}
         role="status"
@@ -61,60 +58,39 @@ export function ExpenseActions({
     );
   }
 
-  if (!isPending) {
-    return null;
-  }
-
   return (
     <Box
+      role="group"
+      aria-label={`Actions for ${employeeName}`}
       sx={{
         display: "inline-flex",
-        flexDirection: "column",
-        alignItems: "flex-end",
-        gap: 0.5,
+        minWidth: 72,
+        minHeight: 34,
+        justifyContent: "flex-end",
       }}
     >
-      {hasFailed && (
-        <Typography
-          role="alert"
-          variant="caption"
-          color="error"
-          id={`expense-action-error-${expenseId}`}
+      <Tooltip title={`Approve expense for ${employeeName}`} describeChild>
+        <IconButton
+          aria-label={`Approve expense for ${employeeName}`}
+          color="success"
+          size="small"
+          disabled={disabled}
+          onClick={onApprove}
         >
-          Something went wrong
-        </Typography>
-      )}
-      <Box
-        role="group"
-        aria-label={`Actions for ${employeeName}`}
-        aria-describedby={
-          hasFailed ? `expense-action-error-${expenseId}` : undefined
-        }
-        sx={{ display: "inline-flex" }}
-      >
-        <Tooltip title={`Approve expense for ${employeeName}`} describeChild>
-          <IconButton
-            aria-label={`Approve expense for ${employeeName}`}
-            color="success"
-            size="small"
-            disabled={disabled}
-            onClick={onApprove}
-          >
-            <CheckIcon fontSize="small" aria-hidden />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title={`Reject expense for ${employeeName}`} describeChild>
-          <IconButton
-            aria-label={`Reject expense for ${employeeName}`}
-            color="error"
-            size="small"
-            disabled={disabled}
-            onClick={onReject}
-          >
-            <CloseIcon fontSize="small" aria-hidden />
-          </IconButton>
-        </Tooltip>
-      </Box>
+          <CheckIcon fontSize="small" aria-hidden />
+        </IconButton>
+      </Tooltip>
+      <Tooltip title={`Reject expense for ${employeeName}`} describeChild>
+        <IconButton
+          aria-label={`Reject expense for ${employeeName}`}
+          color="error"
+          size="small"
+          disabled={disabled}
+          onClick={onReject}
+        >
+          <CloseIcon fontSize="small" aria-hidden />
+        </IconButton>
+      </Tooltip>
     </Box>
   );
 }

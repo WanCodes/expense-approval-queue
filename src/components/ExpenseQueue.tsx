@@ -92,7 +92,7 @@ export function ExpenseQueue() {
           <QueryErrorResetBoundary>
             {({ reset }) => (
               <AppErrorBoundary
-                key={`${statusFilter}:${search}`}
+                resetKeys={[statusFilter, search, page, pageSize, sortBy, sortDir]}
                 onReset={reset}
               >
                 <ExpenseResults
