@@ -16,7 +16,8 @@ describe("expenses api", () => {
 
     await expect(fetchExpenses()).resolves.toEqual(payload);
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:4001/api/expenses?page=1&pageSize=10&sortBy=date&sortDir=desc"
+      "http://localhost:4001/api/expenses?page=1&pageSize=10&sortBy=date&sortDir=desc",
+      { signal: undefined }
     );
   });
 
@@ -26,18 +27,23 @@ describe("expenses api", () => {
       ok: true,
       json: async () => payload,
     } as Response);
+    const controller = new AbortController();
 
-    await fetchExpenses({
-      status: "pending",
-      search: "uber",
-      page: 2,
-      pageSize: 25,
-      sortBy: "amount",
-      sortDir: "asc",
-    });
+    await fetchExpenses(
+      {
+        status: "pending",
+        search: "uber",
+        page: 2,
+        pageSize: 25,
+        sortBy: "amount",
+        sortDir: "asc",
+      },
+      controller.signal
+    );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:4001/api/expenses?status=pending&search=uber&page=2&pageSize=25&sortBy=amount&sortDir=asc"
+      "http://localhost:4001/api/expenses?status=pending&search=uber&page=2&pageSize=25&sortBy=amount&sortDir=asc",
+      { signal: controller.signal }
     );
   });
 
@@ -52,6 +58,15 @@ describe("expenses api", () => {
     );
   });
 
+  it("throws when the expenses payload is invalid", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: "nope" }),
+    } as Response);
+
+    await expect(fetchExpenses()).rejects.toThrow("Invalid expenses response");
+  });
+
   it("approves an expense", async () => {
     const approved = { ...mockExpenses[0], status: "approved" as const };
     const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue({
@@ -62,7 +77,7 @@ describe("expenses api", () => {
     await expect(approveExpense(1)).resolves.toEqual(approved);
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:4001/api/expenses/1/approve",
-      { method: "PATCH" }
+      { method: "PATCH", signal: undefined }
     );
   });
 
@@ -76,7 +91,7 @@ describe("expenses api", () => {
     await expect(rejectExpense(2)).resolves.toEqual(rejected);
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:4001/api/expenses/2/reject",
-      { method: "PATCH" }
+      { method: "PATCH", signal: undefined }
     );
   });
 
@@ -99,6 +114,17 @@ describe("expenses api", () => {
 
     await expect(rejectExpense(99)).rejects.toThrow(
       "Failed to reject expense (404)"
+    );
+  });
+
+  it("throws when the approve payload is invalid", async () => {
+    jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "bad" }),
+    } as Response);
+
+    await expect(approveExpense(1)).rejects.toThrow(
+      "Invalid approve expense response"
     );
   });
 });

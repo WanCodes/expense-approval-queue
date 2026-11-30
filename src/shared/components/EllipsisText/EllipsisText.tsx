@@ -18,7 +18,6 @@ export function EllipsisText({
       <Box
         component={component}
         dateTime={dateTime}
-        title={text}
         sx={{
           display: "block",
           overflow: "hidden",

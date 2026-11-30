@@ -52,18 +52,12 @@ export function useUpdateExpenseStatus() {
       queryClient.setQueriesData<PaginatedExpenses>(
         { queryKey: ["expenses"] },
         (current: PaginatedExpenses | undefined) => {
-          if (!current) {
+          const existing = current?.data.find((item) => item.id === id);
+          if (!existing) {
             return current;
           }
 
-          const index = current.data.findIndex((item) => item.id === id);
-          if (index === -1) {
-            return current;
-          }
-
-          const data = [...current.data];
-          data[index] = { ...data[index], status };
-          return { ...current, data };
+          return patchExpenseInPage(current, { ...existing, status });
         }
       );
 

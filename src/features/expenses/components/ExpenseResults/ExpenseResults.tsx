@@ -20,9 +20,9 @@ import {
   PAGINATION_HEIGHT_PX,
   getResultsHeightPx,
 } from "../../utils/layout";
-import { ExpenseMobileSort } from "./ExpenseMobileSort/ExpenseMobileSort";
+import { ExpenseTable } from "../ExpenseTable";
+import { ExpenseMobileSort } from "./ExpenseMobileSort";
 import { ExpenseResultsSkeleton } from "./ExpenseResultsSkeleton";
-import { ExpenseTable } from "../ExpenseTable/ExpenseTable";
 
 interface ExpenseResultsProps {
   status: ExpenseStatusFilter;
@@ -72,11 +72,15 @@ export function ExpenseResults({
   const resultsHeight = getResultsHeightPx(visibleRowCount, isMobile);
 
   useEffect(() => {
-    if (!data || page <= totalPages) {
+    if (!data) {
       return;
     }
 
-    onPageChange(totalPages || 1);
+    // Empty result sets report totalPages=0; treat that as a single valid page.
+    const maxPage = Math.max(totalPages, 1);
+    if (page > maxPage) {
+      onPageChange(maxPage);
+    }
   }, [data, page, totalPages, onPageChange]);
 
   return (
