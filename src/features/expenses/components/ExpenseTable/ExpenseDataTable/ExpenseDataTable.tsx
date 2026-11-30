@@ -35,13 +35,12 @@ interface ExpenseDataTableProps {
 
 interface SortableColumn {
   field: ExpenseSortField;
-  align?: "right";
   width?: number | string;
 }
 
 const SORTABLE_COLUMNS: SortableColumn[] = [
   { field: "employee_name" },
-  { field: "amount", align: "right", width: 75 },
+  { field: "amount", width: 75 },
   { field: "merchant" },
   { field: "category" },
   { field: "date", width: 120 },
@@ -77,11 +76,10 @@ export function ExpenseDataTable({
       >
         <TableHead>
           <TableRow sx={{ height: TABLE_HEADER_HEIGHT_PX }}>
-            {SORTABLE_COLUMNS.map(({ field, align, width }) => (
+            {SORTABLE_COLUMNS.map(({ field, width }) => (
               <TableCell
                 key={field}
                 scope="col"
-                align={align}
                 sortDirection={sortBy === field ? sortDir : false}
                 sx={{
                   ...(width ? { width } : undefined),

@@ -25,7 +25,7 @@ export function ExpenseQueue() {
   return (
     <Box
       component="main"
-      sx={{ minHeight: "100vh", bgcolor: "grey.100", py: { xs: 2, sm: 4 } }}
+      sx={{ minHeight: "100vh", bgcolor: "background.default", py: { xs: 2, sm: 4 } }}
     >
       <Link
         href="#expense-results"
