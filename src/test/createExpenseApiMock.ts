@@ -1,31 +1,12 @@
-import { mockExpenses } from "../data/mockExpenses";
-import { createPaginatedExpenses } from "../data/mockPaginatedExpenses";
+import { mockExpenses } from "../features/expenses/data/mockExpenses";
+import { createPaginatedExpenses } from "../features/expenses/data/mockPaginatedExpenses";
 import {
   Expense,
   ExpenseSortField,
   ExpenseStatus,
   SortDirection,
-} from "../types/expense";
-
-function compareExpenses(
-  a: Expense,
-  b: Expense,
-  field: ExpenseSortField
-): number {
-  switch (field) {
-    case "amount":
-      return a.amount - b.amount;
-    case "date":
-      return new Date(a.date).getTime() - new Date(b.date).getTime();
-    case "employee_name":
-    case "merchant":
-    case "category":
-    case "status":
-      return a[field].localeCompare(b[field], "en-GB", { sensitivity: "base" });
-    default:
-      return 0;
-  }
-}
+} from "../features/expenses/types/expense";
+import { compareExpenses } from "../features/expenses/utils/compareExpenses";
 
 /** Stateful fetch mock that updates list results after approve/reject. */
 export function createExpenseApiMock(initialExpenses: Expense[] = mockExpenses) {

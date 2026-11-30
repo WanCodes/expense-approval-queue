@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { ExpenseQueue } from "./components/ExpenseQueue";
-import { mockExpenses } from "./data/mockExpenses";
-import { createPaginatedExpenses } from "./data/mockPaginatedExpenses";
+import { ExpenseQueue } from "./features/expenses";
+import { mockExpenses } from "./features/expenses/data/mockExpenses";
+import { createPaginatedExpenses } from "./features/expenses/data/mockPaginatedExpenses";
 import { createExpenseApiMock } from "./test/createExpenseApiMock";
-import { formatCurrency } from "./utils/formatCurrency";
-import { formatExpenseDateTime } from "./utils/formatExpenseDate";
+import { formatCurrency } from "./features/expenses/utils/formatCurrency";
+import { formatExpenseDateTime } from "./features/expenses/utils/formatExpenseDate";
 
 function renderApp(initialPath = "/") {
   const queryClient = new QueryClient({
@@ -118,6 +118,15 @@ test("filters the visible expenses when searching", async () => {
   expect(screen.getByText("Uber")).toBeInTheDocument();
   expect(screen.queryByText("Steve Kam")).not.toBeInTheDocument();
   expect(screen.queryByText("Jane Doe")).not.toBeInTheDocument();
+});
+
+test("clamps an out-of-range page back to the last available page", async () => {
+  renderApp("/?page=5");
+
+  expect(await screen.findByText("Steve Kam")).toBeInTheDocument();
+  expect(screen.getByText("Jane Doe")).toBeInTheDocument();
+  expect(screen.queryByText(/no expenses match this filter/i)).not.toBeInTheDocument();
+  expect(screen.getByText(/1–4 of 4/i)).toBeInTheDocument();
 });
 
 test("shows the next page of expenses in the table", async () => {

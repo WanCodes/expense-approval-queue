@@ -1,5 +1,5 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { ExpenseQueue } from "./components/ExpenseQueue";
+import { ExpenseQueue } from "./features/expenses";
 
 const router = createBrowserRouter([
   {
