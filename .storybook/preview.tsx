@@ -5,9 +5,14 @@ import { initialize, mswLoader } from "msw-storybook-addon";
 import { MemoryRouter } from "react-router-dom";
 import { appTheme } from "../src/shared/theme";
 import { createExpenseHandlers } from "../src/mocks/handlers/expenses";
+import { withBasePath } from "./basePath";
 
 initialize({
   onUnhandledRequest: "bypass",
+  serviceWorker: {
+    // Must match the GitHub Pages project path, not the domain root.
+    url: withBasePath("mockServiceWorker.js"),
+  },
 });
 
 const preview: Preview = {

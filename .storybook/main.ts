@@ -1,4 +1,5 @@
 import type { StorybookConfig } from "@storybook/react-webpack5";
+import { STORYBOOK_BASE_PATH } from "./basePath";
 
 const config: StorybookConfig = {
   stories: ["../src/**/*.mdx", "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
@@ -18,6 +19,24 @@ const config: StorybookConfig = {
   },
   core: {
     disableTelemetry: true,
+  },
+  async managerWebpack(config) {
+    if (STORYBOOK_BASE_PATH && STORYBOOK_BASE_PATH !== "/") {
+      config.output = {
+        ...config.output,
+        publicPath: STORYBOOK_BASE_PATH,
+      };
+    }
+    return config;
+  },
+  async webpackFinal(config) {
+    if (STORYBOOK_BASE_PATH && STORYBOOK_BASE_PATH !== "/") {
+      config.output = {
+        ...config.output,
+        publicPath: STORYBOOK_BASE_PATH,
+      };
+    }
+    return config;
   },
 };
 
