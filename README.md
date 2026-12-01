@@ -4,6 +4,8 @@ React frontend for reviewing and filtering employee expense requests.
 
 Companion API: [expense-approval-queue-api](https://github.com/WanCodes/expense-approval-queue-api)
 
+**Component library (Storybook):** [https://wancodes.github.io/expense-approval-queue/](https://wancodes.github.io/expense-approval-queue/)
+
 ## Features
 
 - List expenses from the Express + PostgreSQL API
@@ -51,6 +53,8 @@ npm run dev
 | `npm run build` | Production build |
 | `npm run lint` | Lint `src/**/*.{ts,tsx}` |
 | `npm run precommit` | Lint + unit tests (used by Husky) |
+| `npm run storybook` | Run Storybook locally on port 6006 |
+| `npm run build-storybook` | Build static Storybook (also deployed to GitHub Pages) |
 
 Husky runs `npm run precommit` on every git commit and blocks the commit if lint or tests fail.
 
