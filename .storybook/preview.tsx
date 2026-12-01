@@ -5,13 +5,31 @@ import { initialize, mswLoader } from "msw-storybook-addon";
 import { MemoryRouter } from "react-router-dom";
 import { appTheme } from "../src/shared/theme";
 import { createExpenseHandlers } from "../src/mocks/handlers/expenses";
-import { withBasePath } from "./basePath";
+
+/**
+ * Resolve the worker next to the current document.
+ * On GitHub Pages that is /expense-approval-queue/mockServiceWorker.js;
+ * locally it is /mockServiceWorker.js.
+ */
+function getMswWorkerUrl(): string {
+  if (typeof window === "undefined") {
+    return "/mockServiceWorker.js";
+  }
+
+  const basePath = window.location.pathname.replace(/\/[^/]*$/, "/");
+  return `${basePath}mockServiceWorker.js`;
+}
+
+const mswWorkerUrl = getMswWorkerUrl();
 
 initialize({
   onUnhandledRequest: "bypass",
   serviceWorker: {
-    // Must match the GitHub Pages project path, not the domain root.
-    url: withBasePath("mockServiceWorker.js"),
+    url: mswWorkerUrl,
+    options: {
+      // Keep scope under the Storybook path (required on project Pages).
+      scope: mswWorkerUrl.replace(/mockServiceWorker\.js$/, ""),
+    },
   },
 });
 

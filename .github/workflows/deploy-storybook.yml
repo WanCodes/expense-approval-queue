@@ -32,9 +32,6 @@ jobs:
 
       - name: Build Storybook
         run: npm run build-storybook
-        env:
-          # Project Pages URL is https://wancodes.github.io/expense-approval-queue/
-          STORYBOOK_BASE_PATH: /expense-approval-queue/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
